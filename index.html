@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HS코드 전파법 조회 도구</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<script src="https://js.puter.com/v2/"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #16181c;
+    --bg3: #1e2128;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaed;
+    --text2: #8b909a;
+    --text3: #555a64;
+    --accent: #4ade80;
+    --accent-dim: rgba(74,222,128,0.12);
+    --warn: #fbbf24;
+    --warn-dim: rgba(251,191,36,0.12);
+    --danger: #f87171;
+    --danger-dim: rgba(248,113,113,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+    --radius: 10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    background: rgba(14,15,17,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  .badge-free {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(74,222,128,0.3);
+    letter-spacing: 0.08em;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .hero {
+    margin-bottom: 2.5rem;
+  }
+  .hero h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .tab {
+    font-size: 13px;
+    font-family: var(--sans);
+    padding: 7px 16px;
+    border: none;
+    background: none;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* FORM */
+  .field { margin-bottom: 16px; }
+  label {
+    font-size: 12px;
+    color: var(--text3);
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    resize: vertical;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--border2);
+  }
+  input::placeholder, textarea::placeholder { color: var(--text3); }
+  textarea { min-height: 72px; }
+
+  /* BUTTON */
+  .btn-analyze {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #0a1a0e;
+    font-weight: 700;
+    font-size: 15px;
+    font-family: var(--sans);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn-analyze:hover { opacity: 0.9; }
+  .btn-analyze:active { transform: scale(0.99); }
+  .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* RESULT */
+  .result-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-top: 1rem;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+
+  .hs-main {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .hs-num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--blue);
+    letter-spacing: 0.04em;
+  }
+  .hs-desc {
+    font-size: 14px;
+    color: var(--text2);
+  }
+
+  .risk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    letter-spacing: 0.05em;
+  }
+  .risk-badge.low { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(74,222,128,0.25); }
+  .risk-badge.medium { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(251,191,36,0.25); }
+  .risk-badge.high { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(248,113,113,0.25); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  .sec-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .sec-body {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.75;
+    margin-bottom: 12px;
+  }
+
+  .alt-item {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+  }
+  .alt-item .alt-code { font-family: var(--mono); color: var(--blue); font-size: 14px; font-weight: 500; }
+  .alt-item .alt-desc { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .alt-item .alt-note { font-size: 12px; color: var(--text3); margin-top: 3px; }
+
+  .disclaimer {
+    font-size: 12px;
+    color: var(--text3);
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+    line-height: 1.6;
+  }
+
+  /* LOADING */
+  .loading {
+    text-align: center;
+    padding: 2rem 0;
+  }
+  .loading-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .loading-dots span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: bounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100% { transform: scale(0.6); opacity:0.3; } 40% { transform: scale(1); opacity:1; } }
+  .loading p { font-size: 13px; color: var(--text3); font-family: var(--mono); }
+
+  /* HISTORY */
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover { background: var(--bg3); }
+  .history-item .hi-name { font-size: 14px; color: var(--text); }
+  .history-item .hi-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .history-item .hi-hs { font-family: var(--mono); font-size: 14px; color: var(--blue); font-weight: 500; }
+  .history-empty { font-size: 13px; color: var(--text3); text-align: center; padding: 2rem 0; font-family: var(--mono); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--mono);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 520px) {
+    header { padding: 0 1rem; }
+    .main { padding: 1.5rem 1rem 3rem; }
+    .hero h1 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    HS-CODE FINDER
+  </div>
+  <span class="badge-free">FREE · NO API KEY</span>
+</header>
+
+<main class="main">
+  <div class="hero">
+    <h1>전파법 <span>비해당</span> HS코드 자동 조회</h1>
+    <p>품목명, 모델명, 사용 목적을 입력하면 전파법에 해당하지 않는 HS코드를 AI가 분석해드립니다.<br>전자부품 · 모듈 · PCB · 센서 등 원재료 수입 통관에 최적화되어 있습니다.</p>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('input')">조회하기</button>
+      <button class="tab" onclick="switchTab('history')">조회 이력 (<span id="histCount">0</span>)</button>
+    </div>
+
+    <!-- INPUT TAB -->
+    <div id="tab-input">
+      <div class="field">
+        <label>품목명 *</label>
+        <input type="text" id="itemName" placeholder="예: Bluetooth 모듈, 압력센서, DC-DC 컨버터" />
+      </div>
+      <div class="field">
+        <label>모델명 / 파트넘버</label>
+        <input type="text" id="modelName" placeholder="예: HC-05, BMP280, LM2596S" />
+      </div>
+      <div class="field">
+        <label>사용 목적 / 적용 제품 *</label>
+        <textarea id="purpose" placeholder="예: 산업용 IoT 장비 내부 PCB에 납땜하여 사용. 완제품으로 판매하지 않음. 제품 내부에만 사용됨."></textarea>
+      </div>
+      <div class="field">
+        <label>구매 사이트 URL (선택)</label>
+        <input type="text" id="siteUrl" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label>추가 정보 (선택)</label>
+        <textarea id="extra" placeholder="예: 안테나 내장 여부, 주파수 대역, 완제품/반제품 여부 등" style="min-height: 52px;"></textarea>
+      </div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">HS코드 분석하기</button>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="tab-history" style="display:none;">
+      <div id="historyList"><p class="history-empty">아직 조회 이력이 없습니다.</p></div>
+    </div>
+  </div>
+
+  <div id="resultArea"></div>
+</main>
+
+<footer>
+  AI 분석 결과는 참고용입니다 · 최종 통관 판단은 관세사/세관에 확인하세요<br>
+  Powered by Puter.js — 완전 무료, API 키 불필요
+</footer>
+
+<script>
+let history = [];
+
+function switchTab(name) {
+  document.getElementById('tab-input').style.display = name === 'input' ? 'block' : 'none';
+  document.getElementById('tab-history').style.display = name === 'history' ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (name==='input' && i===0)||(name==='history' && i===1));
+  });
+  if (name === 'history') renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!history.length) {
+    list.innerHTML = '<p class="history-empty">아직 조회 이력이 없습니다.</p>';
+    return;
+  }
+  list.innerHTML = [...history].reverse().map((h, ri) => {
+    const idx = history.length - 1 - ri;
+    return `<div class="history-item" onclick="loadHistory(${idx})">
+      <div>
+        <div class="hi-name">${h.itemName}${h.modelName ? ' / ' + h.modelName : ''}</div>
+        <div class="hi-sub">${h.purpose.slice(0, 40)}${h.purpose.length > 40 ? '...' : ''}</div>
+      </div>
+      <div class="hi-hs">${h.hs || '—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function loadHistory(idx) {
+  const h = history[idx];
+  document.getElementById('itemName').value = h.itemName;
+  document.getElementById('modelName').value = h.modelName;
+  document.getElementById('purpose').value = h.purpose;
+  document.getElementById('siteUrl').value = h.siteUrl;
+  document.getElementById('extra').value = h.extra;
+  switchTab('input');
+  if (h.resultHtml) document.getElementById('resultArea').innerHTML = h.resultHtml;
+}
+
+async function analyze() {
+  const itemName = document.getElementById('itemName').value.trim();
+  const modelName = document.getElementById('modelName').value.trim();
+  const purpose = document.getElementById('purpose').value.trim();
+  const siteUrl = document.getElementById('siteUrl').value.trim();
+  const extra = document.getElementById('extra').value.trim();
+
+  if (!itemName || !purpose) { alert('품목명과 사용 목적은 필수 입력 항목입니다.'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true; btn.textContent = '분석 중...';
+
+  document.getElementById('resultArea').innerHTML = `
+    <div class="result-wrap">
+      <div class="loading">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+        <p>전파법 및 HS코드 분석 중...</p>
+      </div>
+    </div>`;
+
+  const prompt = `당신은 대한민국 관세청 HS코드 전문가이자 전파법 전문가입니다.
+
+구매팀 담당자가 해외에서 원재료를 수입할 때 통관에 필요한 HS코드를 찾고 있습니다.
+핵심 목표: 전파법(전파법 제58조의2, 방송통신기자재 적합성 평가)에 해당하지 않는 HS코드를 추천해주세요.
+
+전파법 적합성 평가 대상: 완성된 무선통신기기, 전자파 장해를 줄 수 있는 완성품
+전파법 비해당 사례: 반제품 부품, PCB 실장용 모듈(완제품 아님), 산업용 내부 부품
+
+품목명: ${itemName}
+모델명/파트넘버: ${modelName || '미입력'}
+사용 목적: ${purpose}
+구매 링크: ${siteUrl || '미입력'}
+추가 정보: ${extra || '없음'}
+
+아래 JSON 형식으로만 답변하세요. 마크다운이나 코드블록 없이 순수 JSON만:
+
+{
+  "recommended_hs": "XXXX.XX",
+  "hs_description_ko": "HS코드 한국어 품목 설명",
+  "radio_wave_risk": "low",
+  "risk_reason": "전파법 해당 여부와 이유 2-3문장",
+  "why_safe": "이 HS코드로 분류 시 전파법에서 안전한 근거 2-3문장",
+  "caution": "통관 신고 시 세관에 강조해야 할 사항 1-2문장",
+  "alternative_hs": [
+    {"code": "XXXX.XX", "desc": "설명", "note": "장단점"}
+  ],
+  "disclaimer": "참고용 정보이며 최종 판단은 관세사/세관 확인 필요"
+}`;
+
+  try {
+    const response = await puter.ai.chat(prompt, { model: "claude-sonnet-4-5" });
+    const text = typeof response === 'string' ? response :
+      (response?.message?.content?.[0]?.text || response?.text || JSON.stringify(response));
+
+    let parsed;
+    try {
+      const clean = text.replace(/```json|```/g, '').trim();
+      const s = clean.indexOf('{'), e = clean.lastIndexOf('}');
+      parsed = JSON.parse(clean.slice(s, e + 1));
+    } catch(err) {
+      document.getElementById('resultArea').innerHTML = `<div class="result-wrap"><p class="sec-body">${text}</p></div>`;
+      return;
+    }
+
+    const riskClass = parsed.radio_wave_risk === 'low' ? 'low' : parsed.radio_wave_risk === 'medium' ? 'medium' : 'high';
+    const riskLabel = riskClass === 'low' ? '● 전파법 위험 낮음' : riskClass === 'medium' ? '▲ 전파법 위험 중간 — 확인 필요' : '■ 전파법 위험 높음 — 주의';
+
+    let altHtml = '';
+    if (parsed.alternative_hs?.length) {
+      altHtml = '<div class="divider"></div><p class="sec-label">대안 HS코드</p>';
+      parsed.alternative_hs.forEach(a => {
+        altHtml += `<div class="alt-item">
+          <div class="alt-code">${a.code}</div>
+          <div class="alt-desc">${a.desc}</div>
+          <div class="alt-note">${a.note}</div>
+        </div>`;
+      });
+    }
+
+    const resultHtml = `
+      <div class="result-wrap">
+        <div class="hs-main">
+          <span class="hs-num">${parsed.recommended_hs}</span>
+          <span class="hs-desc">${parsed.hs_description_ko}</span>
+        </div>
+        <span class="risk-badge ${riskClass}">${riskLabel}</span>
+        <div class="divider"></div>
+        <p class="sec-label">전파법 분석</p>
+        <p class="sec-body">${parsed.risk_reason}</p>
+        <p class="sec-label">이 코드가 안전한 이유</p>
+        <p class="sec-body">${parsed.why_safe}</p>
+        <p class="sec-label">통관 시 주의사항</p>
+        <p class="sec-body">${parsed.caution}</p>
+        ${altHtml}
+        <p class="disclaimer">${parsed.disclaimer}</p>
+      </div>`;
+
+    document.getElementById('resultArea').innerHTML = resultHtml;
+    history.push({ itemName, modelName, purpose, siteUrl, extra, hs: parsed.recommended_hs, resultHtml });
+    document.getElementById('histCount').textContent = history.length;
+
+  } catch(err) {
+    document.getElementById('resultArea').innerHTML = `<div class="result-wrap"><p class="sec-body" style="color:var(--danger)">오류: ${err.message || '다시 시도해주세요.'}</p></div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'HS코드 분석하기';
+  }
+}
+</script>
+</body>
+</html>
